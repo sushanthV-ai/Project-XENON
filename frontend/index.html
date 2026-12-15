@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project XENON — Namma Bengaluru 3D</title>
+  <link rel="stylesheet" href="style.css?v=20261215" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Floating Score & AI Synergy Popups -->
+  <div class="floating-popups" id="floating-popups" aria-live="polite"></div>
+
+  <!-- Persistent Top-Left Telemetry HUD -->
+  <header class="hud-top-left" aria-label="Telemetry HUD">
+    <div class="brand-row">
+      <span class="brand-dot" id="conn-dot"></span>
+      <span class="brand-title">XENON 3D // BENGALURU</span>
+      <span class="conn-text" id="conn-status">Connecting...</span>
+      <button class="mute-btn" id="btn-mute" title="Toggle Audio SFX">SFX: ON</button>
+    </div>
+    <div class="hud-pills">
+      <div class="hud-pill">
+        <span class="hud-label">FPS</span>
+        <span class="hud-value good" id="hud-fps">60</span>
+      </div>
+      <div class="hud-pill">
+        <span class="hud-label">BACKEND</span>
+        <span class="hud-value" id="hud-latency">-- ms</span>
+      </div>
+      <div class="hud-pill">
+        <span class="hud-label">AI INFER</span>
+        <span class="hud-value accent" id="hud-inference">-- ms</span>
+      </div>
+      <div class="hud-pill">
+        <span class="hud-label">OPENVINO</span>
+        <span class="hud-value accent" id="hud-device">CPU (OFFLINE)</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Top-Center Turn-by-Turn GPS Navigation Banner -->
+  <div class="nav-hud" id="nav-hud" aria-label="Turn-by-Turn Navigation">
+    <div class="nav-arrow" id="nav-arrow">↑</div>
+    <div class="nav-info">
+      <div class="nav-instruction" id="nav-instruction">Calculating route...</div>
+      <div class="nav-sub" id="nav-sub">Target: --</div>
+    </div>
+  </div>
+
+  <!-- Top-Right Mission, Rank & AI Advisor HUD -->
+  <aside class="hud-top-right">
+    <div class="gta-stats">
+      <span class="gta-cash" id="stat-score">PTS 0</span>
+      <span class="gta-sep">|</span>
+      <span class="gta-happy" id="stat-happiness">CITY 78%</span>
+      <span class="gta-sep">|</span>
+      <span class="gta-progress" id="stat-progress">OBJ 0/4</span>
+    </div>
+    <div class="rank-bar-row">
+      <span class="rank-pill" id="stat-rank">Rookie Volunteer</span>
+      <span class="stars-pill" id="stat-stars">★ 0/15</span>
+    </div>
+    <div class="mission-box">
+      <div class="mission-chapter" id="mission-title">Chapter 1: Silk Board Gridlock</div>
+      <div class="mission-role" id="mission-role">Role: Bengaluru Traffic Police</div>
+      <div class="mission-desc" id="mission-desc">Clear 4 jammed intersections around Silk Board & ORR.</div>
+      <div class="ai-advisor-row">
+        <span class="ai-tag">OV AI</span>
+        <span id="ai-recommendation">Analyzing Bengaluru telemetry...</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Non-Intrusive Civic Dispatch Comms Box -->
+  <section class="dispatch-box hidden" id="dispatch-box" aria-label="Civic Radio Dispatch">
+    <div class="dispatch-avatar" id="dispatch-avatar">BTP</div>
+    <div class="dispatch-content">
+      <div class="dispatch-header">
+        <span class="dispatch-speaker" id="dispatch-speaker">Inspector Kavya</span>
+        <span class="edge-alert hidden" id="edge-alert">INTEL OPENVINO EDGE ALERT</span>
+      </div>
+      <div class="dispatch-text" id="dispatch-text"></div>
+    </div>
+  </section>
+
+  <!-- Bottom-Left Always-Visible Live Minimap -->
+  <div class="minimap-frame">
+    <canvas id="minimap-canvas" width="184" height="136"></canvas>
+    <div class="minimap-label" id="zone-label">SILK BOARD</div>
+  </div>
+
+  <!-- Active Protagonist Work Progress Bar -->
+  <div class="work-overlay hidden" id="work-overlay">
+    <div class="work-label" id="work-label">Performing city duty...</div>
+    <div class="work-track"><div class="work-fill" id="work-fill"></div></div>
+  </div>
+
+  <!-- Bottom-Center Event & Action Prompt -->
+  <div class="hud-bottom-center">
+    <div class="interact-banner hidden" id="interact-banner">
+      Press <strong>[E]</strong> or click to <span id="interact-text">Start Work</span>
+    </div>
+    <div class="event-toast" id="last-event">WASD / Arrows to drive or walk · F to enter/exit vehicle · E to do duty</div>
+    <div class="controls-bar">
+      <button class="ch-btn active" data-chapter="1">Ch 1: Traffic Cop</button>
+      <button class="ch-btn" data-chapter="2">Ch 2: BMTC Bus</button>
+      <button class="ch-btn" data-chapter="3">Ch 3: Flood Rescue</button>
+      <button class="ch-btn" data-chapter="4">Ch 4: Water Grid</button>
+      <button class="ch-btn" data-chapter="5">Ch 5: Clean Ops</button>
+      <button class="ch-btn accent-btn" id="btn-interact">Work [E]</button>
+      <button class="ch-btn" id="btn-vehicle">Vehicle [F]</button>
+      <button class="ch-btn" id="btn-reset">Reset [R]</button>
+    </div>
+  </div>
+
+  <!-- Cinematic Chapter Intro Flyover Overlay -->
+  <div class="intro-overlay hidden" id="intro-overlay">
+    <div class="letterbox-bar top"></div>
+    <div class="intro-card">
+      <div class="intro-time" id="intro-time">08:30 AM • Morning Rush</div>
+      <div class="intro-title" id="intro-title">Chapter 1: Silk Board Gridlock</div>
+      <div class="intro-role" id="intro-role">Bengaluru Traffic Police</div>
+      <div class="intro-hook" id="intro-hook">Silk Board & ORR are deadlocked. Restore traffic flow!</div>
+      <div class="intro-skip">Press Space or Click anywhere to skip</div>
+    </div>
+    <div class="letterbox-bar bottom"></div>
+  </div>
+
+  <!-- Skyline Transition Curtain -->
+  <div class="transition-curtain" id="transition-curtain">
+    <div class="curtain-text">NAMMA BENGALURU</div>
+  </div>
+
+  <!-- Mission Passed Reward Modal -->
+  <div class="modal-backdrop hidden" id="mission-passed-modal">
+    <div class="reward-modal">
+      <div class="modal-kicker">MISSION PASSED</div>
+      <h2 class="modal-title" id="mp-title">Chapter 1 Complete!</h2>
+      <div class="star-row" id="mp-stars">★★★</div>
+      <div class="breakdown-grid">
+        <div class="bd-row"><span>Base Mission Score</span><strong id="mp-base">+1000</strong></div>
+        <div class="bd-row"><span>Speed Bonus</span><strong id="mp-speed">+200</strong></div>
+        <div class="bd-row"><span>Intel OpenVINO AI Synergy</span><strong id="mp-synergy">+100</strong></div>
+        <div class="bd-row"><span>City Impact</span><strong id="mp-impact">Traffic -45% · Happiness +12%</strong></div>
+      </div>
+      <div class="badge-unlock" id="mp-badge">Unlocked Badge: Silk Board Tamer</div>
+      <div class="rank-summary">Civic Rank: <strong id="mp-rank">Ward Responder</strong></div>
+      <div class="modal-actions">
+        <button class="modal-btn primary" id="btn-next-chapter">Next Chapter &rarr;</button>
+        <button class="modal-btn secondary" id="btn-replay-chapter">Replay for 3 Stars</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Grand Finale Victory Screen -->
+  <div class="modal-backdrop hidden" id="grand-finale-modal">
+    <div class="reward-modal finale">
+      <div class="modal-kicker">ALL 5 CHAPTERS COMPLETE</div>
+      <h2 class="modal-title">NAMMA BENGALURU SAVED!</h2>
+      <div class="star-row" id="gf-stars">15 / 15 ★</div>
+      <div class="breakdown-grid">
+        <div class="bd-row"><span>Total Civic Score</span><strong id="gf-score">0 PTS</strong></div>
+        <div class="bd-row"><span>Final Civic Rank</span><strong id="gf-rank">Bengaluru Legend</strong></div>
+        <div class="bd-row"><span>Avg Local OpenVINO Latency</span><strong id="gf-infer">0.35 ms (CPU)</strong></div>
+      </div>
+      <div class="badge-list" id="gf-badges"></div>
+      <div class="modal-actions">
+        <button class="modal-btn primary" id="btn-free-roam">Free Roam Bengaluru</button>
+        <button class="modal-btn secondary" id="btn-new-game-plus">New Game+</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="textures.js?v=20261215"></script>
+  <script src="world.js?v=20261215"></script>
+  <script src="app.js?v=20261215"></script>
+</body>
+</html>
